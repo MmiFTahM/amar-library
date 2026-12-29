@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Library</title>
+<style>
+  :root { color-scheme: light dark; --bg:#eef3f0; --card:#fff; --text:#17302a; --line:#c5d5ce; --main:#1f6f5c; --out:#a35412; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10201c; --card:#19302a; --text:#e5f0ec; --line:#345248; --main:#3d9c84; --out:#e59a55; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--text); font-family:system-ui, sans-serif; }
+  main { max-width:640px; margin:auto; }
+  h1 { font-family:Georgia, serif; margin:0 0 4px; border-bottom:6px double var(--main); padding-bottom:8px; }
+  form { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+  input, button { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:4px; background:var(--card); color:var(--text); }
+  input { flex:1 1 180px; min-width:0; }
+  button { cursor:pointer; }
+  form button { background:var(--main); border-color:var(--main); color:#fff; }
+  #search { width:100%; }
+  ul { list-style:none; padding:0; }
+  li { display:flex; align-items:center; gap:8px; background:var(--card); border-left:8px solid var(--main); padding:10px 12px; margin-bottom:8px; }
+  li.out { border-left-color:var(--out); }
+  li div { flex:1; min-width:0; overflow-wrap:anywhere; }
+  li small { display:block; opacity:.75; }
+</style>
+</head>
+<body>
+<main>
+  <h1>My Library</h1>
+  <p id="count"></p>
+
+  <form id="form">
+    <input id="title" placeholder="Book name" required>
+    <input id="author" placeholder="Author" required>
+    <button>Add book</button>
+  </form>
+
+  <input id="search" placeholder="Search by book or author">
+  <ul id="list"></ul>
+</main>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let books = [];
+
+  // আগের সেভ করা বই লোড করা
+  try { books = JSON.parse(localStorage.getItem('books')) || []; } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem('books', JSON.stringify(books)); } catch (e) {}
+    render();
+  }
+
+  function makeButton(label, action) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = action;
+    return b;
+  }
+
+  function render() {
+    const q = $('search').value.trim().toLowerCase();
+    const found = books.filter(b => (b.title + ' ' + b.author).toLowerCase().includes(q));
+    const issued = books.filter(b => b.issued).length;
+    $('count').textContent = `Total: ${books.length}, Available: ${books.length - issued}, Issued: ${issued}`;
+    $('list').replaceChildren();
+
+    found.forEach(book => {
+      const li = document.createElement('li');
+      if (book.issued) li.className = 'out';
+
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      const meta = document.createElement('small');
+      name.textContent = book.title;
+      meta.textContent = book.author + (book.issued ? ' (issued)' : ' (available)');
+      info.append(name, meta);
+
+      li.append(
+        info,
+        makeButton(book.issued ? 'Return' : 'Issue', () => { book.issued = !book.issued; save(); }),
+        makeButton('Delete', () => { books = books.filter(b => b !== book); save(); })
+      );
+      $('list').append(li);
+    });
+
+    if (!found.length) {
+      const li = document.createElement('li');
+      li.textContent = books.length ? 'No matching book found.' : 'No books yet. Add your first book above.';
+      $('list').append(li);
+    }
+  }
+
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const title = $('title').value.trim();
+    const author = $('author').value.trim();
+    if (!title || !author) return;
+    books.push({ title, author, issued: false });
+    e.target.reset();
+    save();
+  };
+
+  $('search').oninput = render;
+  render();
+</script>
+</body>
+</html>
